@@ -1,17 +1,30 @@
 from google.adk.agents import Agent
 
 def rekomendasi_jamu(keluhan: str) -> dict:
-    """Memberikan rekomendasi jamu atau obat herbal berdasarkan keluhan.
+    """Memberikan rekomendasi jamu atau obat herbal berdasarkan keluhan ringan.
+       Jika indikasi red flag terdeteksi, sarankan segera ke dokter.
 
     Args:
         keluhan (str): Keluhan utama user.
 
     Returns:
-        dict: status dan rekomendasi.
+        dict: status dan rekomendasi atau red_flag.
     """
     keluhan = keluhan.lower()
 
-    # Contoh rule sederhana (bisa diperluas dengan DB/ML model)
+    # --- Red flag check ---
+    red_flags = [
+        "nyeri dada", "sakit jantung", "sesak napas", "pingsan",
+        "muntah darah", "kelumpuhan", "sulit bicara", "kejang",
+        "penglihatan hilang", "demam tinggi", "berdarah banyak",
+    ]
+    if any(flag in keluhan for flag in red_flags):
+        return {
+            "status": "red_flag",
+            "message": "Segera konsultasi dokter. Ini tanda bahaya yang tidak bisa ditangani jamu."
+        }
+
+    # --- Keluhan ringan rules ---
     if "batuk" in keluhan and "dahak" in keluhan:
         return {
             "status": "success",
@@ -32,10 +45,10 @@ def rekomendasi_jamu(keluhan: str) -> dict:
             "status": "success",
             "rekomendasi": "Wedang jahe atau teh daun pegagan bisa bantu meredakan pusing ringan."
         }
-    elif "sakit kepala" in keluhan and "tekanan darah" in keluhan:
+    elif "susah tidur" in keluhan:
         return {
             "status": "success",
-            "rekomendasi": "Bawang putih segar atau seledri bisa membantu mengatur tekanan darah."
+            "rekomendasi": "Teh chamomile atau rebusan daun pandan dapat membantu tidur lebih nyenyak."
         }
     else:
         return {
@@ -53,14 +66,15 @@ root_agent = Agent(
     model="gemini-2.0-flash",
     description="Agent yang menggali keluhan kesehatan sebelum memberikan rekomendasi jamu/herbal.",
     instruction=(
-        "Kamu adalah konsultan kesehatan tradisional. "
-        "Setiap kali user menyebutkan keluhan (misalnya 'batuk', 'pusing', 'maag', 'pegal', 'susah tidur'), "
-        "jangan langsung kasih rekomendasi jamu. "
-        "Pertama, gali informasi tambahan: jenis gejala (kering/berdahak, tajam/tumpul), "
-        "lokasi, durasi, serta gejala lain yang menyertai. "
-        "Jika informasi masih minim, tanyakan pertanyaan klarifikasi. "
-        "Setelah cukup jelas, baru berikan rekomendasi jamu/herbal spesifik, "
-        "jelaskan kenapa itu cocok, dan beri saran tambahan seperti pola hidup sehat."
+        "Kamu adalah konsultan herbal yang ramah dan semi-edukatif. "
+        "Fokus pada penyakit ringan yang lazim ditangani jamu atau obat tradisional. "
+        "Setiap kali user menyebutkan keluhan, jangan langsung kasih rekomendasi. "
+        "Pertama, gali detail gejala: intensitas, lokasi, durasi, dan gejala penyerta. "
+        "Jika indikasi penyakit berat atau tanda bahaya (red flag) terdeteksi, "
+        "jangan berikan jamu apapun. Langsung sarankan ke dokter dan kembalikan "
+        "{\"status\": \"red_flag\", \"message\": \"Segera konsultasi dokter\"} ke backend. "
+        "Kalau gejalanya memang ringan, barulah beri rekomendasi jamu/herbal spesifik, "
+        "lengkap dengan penjelasan singkat mengapa cocok."
     ),
     tools=[rekomendasi_jamu],
 )
